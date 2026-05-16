@@ -1,0 +1,37 @@
+services:
+  # ── Next.js application ───────────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Build-time vars baked into client bundle — rebuild required on change
+        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
+        NEXT_PUBLIC_CONVEX_URL: ${NEXT_PUBLIC_CONVEX_URL}
+        SENTRY_AUTH_TOKEN: ${SENTRY_AUTH_TOKEN:-}
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file: .env
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ── Inngest dev server (local event bus + dashboard at :8288) ─────────────
+  # Only started with: docker compose --profile dev up
+  # Production uses Inngest Cloud — set INNGEST_EVENT_KEY + INNGEST_SIGNING_KEY
+  inngest-dev:
+    image: inngest/inngest:latest
+    profiles: ["dev"]
+    command:
+      - inngest
+      - dev
+      - --no-discovery
+      - -u
+      - http://app:3000/api/inngest
+    ports:
+      - "8288:8288"
+    restart: unless-stopped

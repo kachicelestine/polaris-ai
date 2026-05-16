@@ -2,6 +2,9 @@ import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Produces a self-contained server bundle for Docker — copies only files
+  // needed to run the production server, eliminating node_modules from the image.
+  output: "standalone",
   async headers() {
     return [
       {
